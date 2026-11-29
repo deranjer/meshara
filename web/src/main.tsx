@@ -15,6 +15,7 @@ import { FileThumbnail } from './FileThumbnail'
 import { AccountGate, signOut, useAccount } from './Account'
 import { Libraries } from './Libraries'
 import { BuildPlateSettings } from './BuildPlates'
+import { MCPConnections, MCPConsent } from './MCPConnections'
 import { FullPagePreview } from './Preview'
 import { ImportPage } from './ImportPage'
 import { ProjectPage } from './ProjectPage'
@@ -273,7 +274,10 @@ const rootRoute = createRootRoute({ component: () => <AccountGate><Shell /></Acc
 const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', validateSearch: catalogSearch, component: Catalog })
 const librariesRoute = createRoute({ getParentRoute: () => rootRoute, path: '/libraries', component: Libraries })
 const usersRoute = createRoute({ getParentRoute: () => rootRoute, path: '/users', component: Users })
-const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings', component: BuildPlateSettings })
+const settingsRoute = createRoute({ getParentRoute: () => rootRoute, path: '/settings',
+  component: () => <Stack gap="lg"><BuildPlateSettings /><MCPConnections /></Stack>,
+})
+const mcpConsentRoute = createRoute({ getParentRoute: () => rootRoute, path: '/oauth/authorize', component: MCPConsent })
 const previewRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$id/preview/$fileId',
@@ -310,7 +314,7 @@ const projectRoute = createRoute({
     )
   },
 })
-const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, librariesRoute, usersRoute, settingsRoute, importRoute, projectRoute, previewRoute]) })
+const router = createRouter({ routeTree: rootRoute.addChildren([indexRoute, librariesRoute, usersRoute, settingsRoute, importRoute, projectRoute, previewRoute, mcpConsentRoute]) })
 declare module '@tanstack/react-router' { interface Register { router: typeof router } }
 const queryClient = new QueryClient()
 const root = document.getElementById('root')

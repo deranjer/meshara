@@ -35,8 +35,27 @@ func (s *Service) Access(next http.Handler) http.Handler {
 		path := r.URL.Path
 		if strings.HasPrefix(path, "/api/") || path == "/openapi.json" || path == "/openapi.yaml" || path == "/docs" || strings.HasPrefix(path, "/schemas/") {
 			w.Header().Set("Cache-Control", "private, no-store")
+			caller, fromMCP := r.Context().Value(mcpCallerKey{}).(mcpCaller)
+			if fromMCP && (strings.HasPrefix(path, "/api/auth/") || strings.HasPrefix(path, "/api/mcp/")) {
+				http.Error(w, "Operation is outside the MCP connection’s permissions", http.StatusForbidden)
+				return
+			}
 			if path != "/api/auth/session" && path != "/api/auth/setup" {
-				user, err := s.sessionUser(r)
+				var user account
+				var err error
+				trash := strings.HasPrefix(path, "/api/projects/") && strings.HasSuffix(path, "/trash")
+				adminRead := trash || path == "/api/users" || path == "/api/library-directories"
+				if fromMCP {
+					parts := strings.Split(strings.Trim(path, "/"), "/")
+					excluded := len(parts) == 3 && r.Method == http.MethodDelete && (parts[1] == "projects" || parts[1] == "libraries")
+					if excluded || ((write || adminRead) && !caller.write) {
+						http.Error(w, "Operation is outside the MCP connection’s permissions", http.StatusForbidden)
+						return
+					}
+					user = caller.user
+				} else {
+					user, err = s.sessionUser(r)
+				}
 				if errors.Is(err, errNoSession) {
 					http.Error(w, "Sign in to Meshara", http.StatusUnauthorized)
 					return
@@ -45,8 +64,8 @@ func (s *Service) Access(next http.Handler) http.Handler {
 					http.Error(w, "Unable to check session", http.StatusInternalServerError)
 					return
 				}
-				trash := strings.HasPrefix(path, "/api/projects/") && strings.HasSuffix(path, "/trash")
-				if (write || trash || path == "/api/users" || path == "/api/library-directories") && user.Role != "admin" {
+				ownMCP := path == "/api/mcp/consent" || strings.HasPrefix(path, "/api/mcp/connections/")
+				if (write && !ownMCP || adminRead) && user.Role != "admin" {
 					http.Error(w, "Administrator access required", http.StatusForbidden)
 					return
 				}
