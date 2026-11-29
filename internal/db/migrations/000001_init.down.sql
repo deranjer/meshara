@@ -1,0 +1,11 @@
+DROP TRIGGER file_versions_follow_file ON files;
+DROP FUNCTION move_file_versions();
+DROP TABLE file_trash;
+DROP TABLE print_runs;
+DROP TABLE user_sessions;
+DROP TABLE users;
+DROP TABLE scan_jobs;
+ALTER TABLE projects DROP COLUMN cover_file_id;
+DROP TABLE files;
+DROP TABLE projects;
+DROP TABLE libraries;
