@@ -78,6 +78,9 @@ func run(ctx context.Context) error {
 	})
 	api := humachi.New(router, huma.DefaultConfig("Meshara API", "0.1.0"))
 	service.Register(router, api)
+	if err := service.MountMCP(router, api.OpenAPI(), os.Getenv("MESHARA_PUBLIC_URL")); err != nil {
+		return err
+	}
 	router.Handle("/*", web.Handler())
 
 	httpServer := &http.Server{Addr: addr, Handler: router, ReadHeaderTimeout: 5 * time.Second}

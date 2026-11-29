@@ -24,7 +24,7 @@ func Handler() http.Handler {
 	files := http.FileServer(http.FS(dist))
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch strings.TrimSuffix(r.URL.Path, "/") {
-		case "/libraries", "/settings", "/import", "/users":
+		case "/libraries", "/settings", "/import", "/users", "/oauth/authorize":
 			r = r.Clone(r.Context())
 			r.URL.Path = "/"
 		default:

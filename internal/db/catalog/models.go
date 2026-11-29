@@ -43,6 +43,35 @@ type Library struct {
 	ReadOnly bool
 }
 
+type McpClient struct {
+	ID           string
+	Name         string
+	RedirectUris []string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type McpCode struct {
+	Hash        []byte
+	ClientID    string
+	UserID      int64
+	RedirectUri string
+	Challenge   string
+	Writable    bool
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type McpConnection struct {
+	ID             int64
+	ClientID       string
+	UserID         int64
+	Writable       bool
+	AccessHash     []byte
+	AccessExpires  pgtype.Timestamptz
+	RefreshHash    []byte
+	RefreshExpires pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+}
+
 type PrintRun struct {
 	ID             int64
 	ProjectID      int64

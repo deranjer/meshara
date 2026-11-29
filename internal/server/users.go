@@ -298,6 +298,9 @@ type createUserInput struct {
 }
 
 func (s *Service) createUser(ctx context.Context, in *createUserInput) (*result[account], error) {
+	if _, fromMCP := ctx.Value(mcpCallerKey{}).(mcpCaller); fromMCP && in.Body.Role != "viewer" {
+		return nil, huma.Error403Forbidden("Administrator accounts must be created from the Meshara web interface")
+	}
 	user := account{Username: normalizeUsername(in.Body.Username), Role: in.Body.Role}
 	hash, err := hashPassword(user.Username, in.Body.Password)
 	if err != nil {
