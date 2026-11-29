@@ -1,0 +1,34 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: meshara
+      POSTGRES_USER: meshara
+      POSTGRES_PASSWORD: meshara_dev
+    ports:
+      - "127.0.0.1:${MESHARA_DB_PORT:-54329}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meshara -d meshara"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  meshara:
+    build: .
+    environment:
+      DATABASE_URL: postgres://meshara:meshara_dev@db:5432/meshara?sslmode=disable
+      MESHARA_LIBRARY_BASE: /libraries
+      MESHARA_PASSWORD: ${MESHARA_PASSWORD:-}
+      MESHARA_SCAN_INTERVAL: ${MESHARA_SCAN_INTERVAL:-}
+    volumes:
+      - "${MESHARA_LIBRARY_ROOT:-${MESHARA_MODELS_DIR:-./models}}:/libraries:${MESHARA_MODELS_MODE:-ro}"
+    ports:
+      - "127.0.0.1:${MESHARA_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
