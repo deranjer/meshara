@@ -1,0 +1,126 @@
+name: Publish Meshara image
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [closed]
+  workflow_dispatch:
+
+concurrency:
+  group: meshara-image-release
+  queue: max
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+      BUMP: ${{ contains(github.event.pull_request.labels.*.name, 'release:major') && 'major' || contains(github.event.pull_request.labels.*.name, 'release:minor') && 'minor' || 'patch' }}
+
+    steps:
+      - name: Check out main history and release tags
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select merged commit and release version
+        id: version
+        shell: python
+        run: |
+          import os
+          import re
+          import subprocess
+
+          def git(*args):
+              return subprocess.check_output(["git", *args], text=True).strip()
+
+          def stable_tags(*args):
+              component = r"(?:0|[1-9][0-9]*)"
+              tags = git("tag", "--sort=-version:refname", *args).splitlines()
+              return [tag for tag in tags if re.fullmatch(rf"v{component}\.{component}\.{component}", tag)]
+
+          commit = os.environ["MERGE_SHA"]
+          git("merge-base", "--is-ancestor", commit, "HEAD")
+          git("checkout", "--detach", commit)
+
+          existing = stable_tags("--points-at", "HEAD")
+          previous = stable_tags()
+          if existing:
+              tag = existing[0]
+          elif previous:
+              version = [int(part) for part in previous[0][1:].split(".")]
+              position = {"major": 0, "minor": 1, "patch": 2}[os.environ["BUMP"]]
+              version[position] += 1
+              version[position + 1:] = [0] * (2 - position)
+              tag = "v" + ".".join(map(str, version))
+          else:
+              tag = "v0.1.0"
+
+          # Keep latest on the newer commit if a merge is processed out of order.
+          promote = all(git("rev-parse", f"{tag}^{{commit}}") == commit
+                        for tag in stable_tags("--contains", "HEAD"))
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"tag={tag}", file=output)
+              print(f"image=ghcr.io/{os.environ['GITHUB_REPOSITORY'].lower()}", file=output)
+              print(f"promote={str(promote).lower()}", file=output)
+              print(f"reserve={str(not existing).lower()}", file=output)
+
+      - name: Publish versioned image to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          IMAGE: ${{ steps.version.outputs.image }}
+          RESERVE: ${{ steps.version.outputs.reserve }}
+        run: |
+          version=${TAG#v}
+          versioned_image="$IMAGE:$version"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+          if [[ "$RESERVE" == false ]]; then
+            if manifest=$(docker buildx imagetools inspect "$versioned_image" 2>&1); then
+              exit 0
+            fi
+            if [[ "$manifest" != *'not found'* && "$manifest" != *'manifest unknown'* ]]; then
+              printf '%s\n' "$manifest" >&2
+              exit 1
+            fi
+          fi
+
+          docker build --platform linux/amd64 --tag "$versioned_image" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$MERGE_SHA" \
+            --label "org.opencontainers.image.version=$version" .
+
+          if [[ "$RESERVE" == true ]]; then
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+              -f ref="refs/tags/$TAG" -f sha="$MERGE_SHA" --silent
+          fi
+          docker push "$versioned_image"
+
+      - name: Promote latest and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          IMAGE: ${{ steps.version.outputs.image }}
+          PROMOTE: ${{ steps.version.outputs.promote }}
+        run: |
+          versioned_image="$IMAGE:${TAG#v}"
+          if [[ "$PROMOTE" == true ]]; then
+            docker buildx imagetools create --prefer-index=false --tag "$IMAGE:latest" "$versioned_image"
+          fi
+
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "$TAG" --generate-notes --latest="$PROMOTE" \
+              --notes "Docker image: \`$versioned_image\`"
+          fi
