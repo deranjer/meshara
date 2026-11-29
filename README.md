@@ -80,3 +80,9 @@ docker compose config --quiet
 Set `MESHARA_TEST_DATABASE_URL` to a disposable PostgreSQL database to enable the scan, search, regrouping, and download integration test. Run Compose with a fresh project name and database, scan a mixed library, restart the stack, and verify the catalog persists.
 
 The three-color kit archive contains separate Red, Blue, and Gray single-plate models. The multi-plate release check requires a single project saved from the slicer with multiple plates. Keep personal 3MFs outside the repository. Set `MESHARA_TEST_3MF_FILES` to a platform-delimited list of paths to exercise parsing and original download hashes. Compare the slicer's plate list, membership, placement, orientation, and saved colors against the browser before marking a slicer layout as validated.
+
+## Container releases
+
+Every PR merged into `main` publishes a Linux x86-64 image to `ghcr.io/deranjer/meshara` and creates a GitHub release. The first release is `v0.1.0`. Subsequent merges increment the patch version by default. Add `release:minor` or `release:major` to a PR before merging to choose a larger bump. If both labels are present, the major bump wins.
+
+Use `ghcr.io/deranjer/meshara:latest` to follow releases or pin a version such as `ghcr.io/deranjer/meshara:0.1.0`. The [Publish Meshara image](https://github.com/deranjer/meshara/actions/workflows/publish-image.yml) workflow can also publish the current `main` commit manually. To allow anonymous pulls, set the package visibility to public after the first publish.
