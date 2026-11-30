@@ -76,6 +76,23 @@ func TestRoutesAndAuthentication(t *testing.T) {
 	if wrongKey.Code != http.StatusForbidden {
 		t.Fatalf("setup key status %d", wrongKey.Code)
 	}
+	for _, tc := range []struct {
+		name string
+		body string
+		want string
+	}{
+		{"missing confirmation", `{"username":"owner","password":"long-password","setupKey":"secret"}`, "Confirm your password"},
+		{"mismatched confirmation", `{"username":"owner","password":"long-password","passwordConfirmation":"other-password","setupKey":"secret"}`, "Passwords do not match"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/auth/setup", strings.NewReader(tc.body))
+			res := httptest.NewRecorder()
+			router.ServeHTTP(res, req)
+			if res.Code != http.StatusBadRequest || strings.TrimSpace(res.Body.String()) != tc.want {
+				t.Fatalf("setup status %d, response %q", res.Code, res.Body.String())
+			}
+		})
+	}
 }
 
 func TestCatalogScanAndDownload(t *testing.T) {
@@ -124,14 +141,14 @@ func TestCatalogScanAndDownload(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	setup := request("POST", "/api/auth/setup", `{"username":"owner","password":"long-password"}`, 200)
+	setup := request("POST", "/api/auth/setup", `{"username":"owner","password":"long-password","passwordConfirmation":"long-password"}`, 200)
 	var owner sessionView
 	decode(setup, &owner)
 	defer pool.Exec(context.Background(), "DELETE FROM users WHERE id = $1", owner.User.ID)
 	session = setup.Result().Cookies()[0]
 	administratorSession := session
 	request("GET", "/openapi.json", "", 200)
-	request("POST", "/api/auth/setup", `{"username":"another","password":"long-password"}`, 409)
+	request("POST", "/api/auth/setup", `{"username":"another","password":"long-password","passwordConfirmation":"long-password"}`, 409)
 
 	var viewer account
 	decode(request("POST", "/api/users", `{"username":"viewer","password":"viewer-password","role":"viewer"}`, 200), &viewer)

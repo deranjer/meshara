@@ -41,9 +41,10 @@ type account struct {
 }
 
 type credentials struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-	SetupKey string `json:"setupKey,omitempty"`
+	Username             string `json:"username"`
+	Password             string `json:"password"`
+	PasswordConfirmation string `json:"passwordConfirmation,omitempty"`
+	SetupKey             string `json:"setupKey,omitempty"`
 }
 
 type sessionView struct {
@@ -142,6 +143,14 @@ func (s *Service) setupAccount(w http.ResponseWriter, r *http.Request) {
 	expected, got := sha256.Sum256([]byte(s.setupKey)), sha256.Sum256([]byte(input.SetupKey))
 	if s.setupKey != "" && subtle.ConstantTimeCompare(expected[:], got[:]) != 1 {
 		http.Error(w, "Incorrect setup key", http.StatusForbidden)
+		return
+	}
+	if input.PasswordConfirmation == "" {
+		http.Error(w, "Confirm your password", http.StatusBadRequest)
+		return
+	}
+	if input.Password != input.PasswordConfirmation {
+		http.Error(w, "Passwords do not match", http.StatusBadRequest)
 		return
 	}
 	hash, err := hashPassword(input.Username, input.Password)

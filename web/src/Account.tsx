@@ -48,10 +48,15 @@ function SignIn({ session }: { session: Session }) {
   const client = useQueryClient()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [attemptedSetup, setAttemptedSetup] = useState(false)
   const [setupKey, setSetupKey] = useState('')
   const setup = session.needsSetup
+  const passwordsMatch = password === passwordConfirmation
   const submit = useMutation({
-    mutationFn: () => send<Session>(setup ? '/api/auth/setup' : sessionPath, { username, password, setupKey }),
+    mutationFn: () => setup
+      ? send<Session>('/api/auth/setup', { username, password, passwordConfirmation, setupKey })
+      : send<Session>(sessionPath, { username, password }),
     onSuccess: (data) => {
       client.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionKey[0] })
       client.setQueryData(sessionKey, data)
@@ -60,7 +65,14 @@ function SignIn({ session }: { session: Session }) {
   return (
     <Center className="account-screen" p="md">
       <Card w="100%" maw={430} padding="xl" withBorder>
-        <form onSubmit={(event) => { event.preventDefault(); submit.mutate() }}>
+        <form onSubmit={(event) => {
+          event.preventDefault()
+          if (setup && !passwordsMatch) {
+            setAttemptedSetup(true)
+            return
+          }
+          submit.mutate()
+        }}>
           <Stack>
             <img src="/favicon.svg" alt="" width={44} height={44} />
             <div>
@@ -73,8 +85,13 @@ function SignIn({ session }: { session: Session }) {
               description={setup ? 'Use at least 12 characters.' : undefined}
               minLength={setup ? 12 : undefined} maxLength={72} value={password}
               onChange={(event) => setPassword(event.currentTarget.value)} required />
+            {setup && (
+              <PasswordInput label="Confirm password" autoComplete="new-password" maxLength={72}
+                value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.currentTarget.value)}
+                error={attemptedSetup && !passwordsMatch ? 'Passwords do not match.' : undefined} required />
+            )}
             {session.requiresSetupKey && (
-              <PasswordInput label="Setup key" description="Enter the configured MESHARA_PASSWORD."
+              <PasswordInput label="Setup key" description="Enter the configured MESHARA_SETUP_KEY."
                 value={setupKey} onChange={(event) => setSetupKey(event.currentTarget.value)} required />
             )}
             {submit.isError && <Alert color="red">{submit.error.message}</Alert>}
