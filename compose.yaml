@@ -21,7 +21,7 @@ services:
       DATABASE_URL: postgres://meshara:meshara_dev@db:5432/meshara?sslmode=disable
       MESHARA_LIBRARY_BASE: /libraries
       MESHARA_PUBLIC_URL: ${MESHARA_PUBLIC_URL:-http://127.0.0.1:${MESHARA_PORT:-8080}}
-      MESHARA_PASSWORD: ${MESHARA_PASSWORD:-}
+      MESHARA_SETUP_KEY: ${MESHARA_SETUP_KEY-${MESHARA_PASSWORD:-}}
       MESHARA_SCAN_INTERVAL: ${MESHARA_SCAN_INTERVAL:-}
     volumes:
       - "${MESHARA_LIBRARY_ROOT:-${MESHARA_MODELS_DIR:-./models}}:/libraries:${MESHARA_MODELS_MODE:-ro}"

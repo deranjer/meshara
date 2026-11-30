@@ -55,7 +55,11 @@ func run(ctx context.Context) error {
 			return err
 		}
 	}
-	service := server.New(ctx, pool, base, os.Getenv("MESHARA_PASSWORD"))
+	setupKey, configured := os.LookupEnv("MESHARA_SETUP_KEY")
+	if !configured {
+		setupKey = os.Getenv("MESHARA_PASSWORD")
+	}
+	service := server.New(ctx, pool, base, setupKey)
 	if value := os.Getenv("MESHARA_SCAN_INTERVAL"); value != "" {
 		interval, err := time.ParseDuration(value)
 		if err != nil || interval <= 0 {

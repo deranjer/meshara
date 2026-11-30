@@ -31,7 +31,7 @@ Project deletion is permanent and requires a writable library and the exact proj
 
 ## Sign in and import
 
-Create the first administrator locally before making the installation available remotely. If `MESHARA_PASSWORD` is set, enter it as the setup key during first-run setup. Once setup is complete, use your account credentials to sign in. Administrators can add and disable users from **Users**. Viewers can browse, preview, and download catalog files.
+Create the first administrator locally before making the installation available remotely. Enter and confirm the administrator's password during setup. To require a setup key as well, set `MESHARA_SETUP_KEY` in `.env` and enter its value in the **Setup key** field. If you previously configured `MESHARA_PASSWORD`, rename it to `MESHARA_SETUP_KEY`. The old setting still works when the new one is unset. Once setup is complete, use your account credentials to sign in. Administrators can add and disable users from **Users**. Viewers can browse, preview, and download catalog files.
 
 Compose publishes ports on localhost. For remote access, keep the application port and PostgreSQL private, and terminate HTTPS at a reverse proxy that preserves the request host and sets `X-Forwarded-Proto: https`.
 
