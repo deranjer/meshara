@@ -2,7 +2,7 @@ import { Alert, Badge, Button, Group, Loader, Modal, Stack, Switch, Text } from 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { api, fileURL, isImage, isInstructions, isModel, send, type CatalogFile } from './api'
+import { api, fileURL, isImagePreview, isInstructions, isModel, send, type CatalogFile } from './api'
 import { formatFileSize } from './file-size'
 
 type Version = { token: string; bytes: number; modified: string; archivedAt: string; note: string }
@@ -51,7 +51,7 @@ export function FileVersions({ file, projectId, writable, close }: {
   })
   const busy = toggle.isPending || restore.isPending || prune.isPending
   const failure = toggle.error || restore.error || prune.error
-  const previewable = isModel(file) || isImage(file) || isInstructions(file)
+  const previewable = isModel(file) || isImagePreview(file) || isInstructions(file)
   return (
     <Modal opened title="Version history" size="lg" onClose={() => { if (!busy) close() }}>
       <Stack>

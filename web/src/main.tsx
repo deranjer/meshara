@@ -139,7 +139,7 @@ const sorts = [
   { value: 'newest', label: 'Recently added' },
   { value: 'files', label: 'Most files' },
 ]
-const formats = '3mf stl obj step stp igs iges ply amf off fbx blend gltf glb scad f3d fcstd sldprt sldasm ipt x_t 3ds dae wrl gcode gco bgcode ctb goo'.split(' ')
+const formats = '3mf stl obj step stp igs iges ply amf off fbx blend gltf glb sc scad f3d fcstd sldprt sldasm ipt x_t 3ds dae wrl gcode gco bgcode ctb goo'.split(' ')
 
 type CatalogSearch = { q?: string; library?: number; tag?: string; collection?: string; status?: string; format?: string; sort?: string; page?: number }
 

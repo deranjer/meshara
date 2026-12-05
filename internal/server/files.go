@@ -157,7 +157,7 @@ func (s *Service) imageFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	if item.Kind == "3mf" || item.Kind == "stl" {
+	if preview.HasModelThumbnail(item.Kind) {
 		info, err := f.Stat()
 		if err != nil {
 			http.NotFound(w, r)

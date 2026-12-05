@@ -60,9 +60,10 @@ export type Preview = { plates: Plate[]; activePlate: number; units: string; cov
 export const fileURL = (id: number, action: 'image' | 'download' | 'preview' | 'instructions' | 'model', revision?: string) =>
   `/api/files/${id}/${action}${revision ? `?revision=${encodeURIComponent(revision)}` : ''}`
 export const isImage = (file: CatalogFile) => ['png', 'jpg', 'jpeg', 'gif', 'webp'].includes(file.kind)
+export const isImagePreview = (file: CatalogFile) => isImage(file) || file.kind === 'sc'
 export const isInstructions = (file: CatalogFile) => ['md', 'txt', 'markdown'].includes(file.kind)
 export const isModel = (file: CatalogFile) => ['3mf', 'stl', 'obj', 'glb'].includes(file.kind)
-export const hasThumbnail = (file: CatalogFile) => !file.missing && (isImage(file) || file.kind === '3mf' || file.kind === 'stl')
+export const hasThumbnail = (file: CatalogFile) => !file.missing && (isImagePreview(file) || file.kind === '3mf' || file.kind === 'stl')
 
 export async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options)
