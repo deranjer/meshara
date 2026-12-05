@@ -15,6 +15,7 @@ import (
 
 	"meshara/internal/db/catalog"
 	"meshara/internal/inventory"
+	"meshara/internal/preview"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
@@ -499,7 +500,7 @@ func (s *Service) getProject(ctx context.Context, in *IDPath) (*result[detailVie
 		if !f.Missing {
 			out.Project.FileCount++
 			selected := item.CoverFileID.Valid && f.ID == item.CoverFileID.Int64
-			if (selected && (isCoverImage(f.Kind) || f.Kind == "3mf" || f.Kind == "stl")) ||
+			if (selected && (isCoverImage(f.Kind) || preview.HasModelThumbnail(f.Kind))) ||
 				(isCoverImage(f.Kind) && out.Project.PreviewFileID == nil && item.CoverIcon == "") {
 				id := f.ID
 				out.Project.PreviewFileID = &id

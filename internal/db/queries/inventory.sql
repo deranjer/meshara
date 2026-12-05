@@ -58,9 +58,9 @@ CROSS JOIN LATERAL (
     SELECT count(*) AS file_count,
         COALESCE(array_agg(DISTINCT f.kind ORDER BY f.kind)
             FILTER (WHERE f.kind IN ('3mf', 'stl', 'obj', 'step', 'stp', 'igs', 'iges', 'ply', 'amf', 'off', 'fbx', 'blend',
-                'gltf', 'glb', 'scad', 'f3d', 'fcstd', 'sldprt', 'sldasm', 'ipt', 'x_t', '3ds', 'dae', 'wrl',
+                'gltf', 'glb', 'sc', 'scad', 'f3d', 'fcstd', 'sldprt', 'sldasm', 'ipt', 'x_t', '3ds', 'dae', 'wrl',
                 'gcode', 'gco', 'bgcode', 'ctb', 'goo')), '{}'::text[])::text[] AS formats,
-        min(f.id) FILTER (WHERE f.id = p.cover_file_id AND f.kind IN ('png', 'jpg', 'jpeg', 'webp', 'gif', '3mf', 'stl')) AS selected_cover,
+        min(f.id) FILTER (WHERE f.id = p.cover_file_id AND f.kind IN ('png', 'jpg', 'jpeg', 'webp', 'gif', '3mf', 'stl', 'sc')) AS selected_cover,
         (array_agg(f.id ORDER BY f.relative_path, f.id) FILTER (WHERE f.kind IN ('png', 'jpg', 'jpeg', 'webp', 'gif')))[1] AS auto_cover
     FROM files f WHERE f.project_id = p.id AND NOT f.missing
 ) summary
@@ -103,7 +103,7 @@ SELECT f.* FROM files f JOIN projects p ON p.id = f.project_id WHERE f.id = $1 A
 -- name: EditProject :execrows
 UPDATE projects SET title = $2, creator = $3, source_url = $4, notes = $5, tags = $6,
     collections = $7, print_status = $8, print_notes = $9, cover_file_id = $10, cover_icon = $11
-WHERE projects.id = $1 AND NOT deleted AND ($10::bigint IS NULL OR EXISTS (SELECT 1 FROM files WHERE files.id = $10 AND project_id = projects.id AND NOT missing AND kind IN ('png', 'jpg', 'jpeg', 'webp', 'gif', '3mf', 'stl')));
+WHERE projects.id = $1 AND NOT deleted AND ($10::bigint IS NULL OR EXISTS (SELECT 1 FROM files WHERE files.id = $10 AND project_id = projects.id AND NOT missing AND kind IN ('png', 'jpg', 'jpeg', 'webp', 'gif', '3mf', 'stl', 'sc')));
 
 -- name: EditFile :execrows
 UPDATE files SET label = $2, project_id = $3 WHERE files.id = $1

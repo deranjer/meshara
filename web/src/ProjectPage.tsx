@@ -6,8 +6,8 @@ import { IconDots, IconDownload, IconEye, IconHistory, IconMaximize, IconPencil,
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
-import { api, fileURL, hasThumbnail, isImage, isInstructions, isModel, send, type CatalogFile, type Library, type Project, type ProjectDetail, type ProjectFields } from './api'
-import { FilePreview, InlineInstructions } from './Preview'
+import { api, fileURL, hasThumbnail, isImage, isImagePreview, isInstructions, isModel, send, type CatalogFile, type Library, type Project, type ProjectDetail, type ProjectFields } from './api'
+import { FilePreview, ImagePreview, InlineInstructions } from './Preview'
 import { PrintHistory } from './PrintHistory'
 import { FileTrash } from './FileTrash'
 import { FileVersions } from './FileVersions'
@@ -129,7 +129,7 @@ export function ProjectPage({ id, canEdit }: { id: number; canEdit: boolean }) {
               <Group gap={4}>
                 {!file.missing && (
                   <>
-                    {(isModel(file) || isImage(file) || isInstructions(file)) && (
+                    {(isModel(file) || isImagePreview(file) || isInstructions(file)) && (
                       <Button size="compact-sm" variant="light" onClick={() => setSelected(file)} leftSection={<IconEye size={16} />}>Preview</Button>
                     )}
                     <Button size="compact-sm" variant="subtle" component="a" href={fileURL(file.id, 'download')} leftSection={<IconDownload size={16} />}>Download</Button>
@@ -168,12 +168,12 @@ export function ProjectPage({ id, canEdit }: { id: number; canEdit: boolean }) {
       <Modal opened={!!selected} onClose={() => setSelected(undefined)} title={selected?.label || selected?.path} size="xl">
         {selected && (
           <Stack gap="sm">
-            {isImage(selected)
-              ? <img className="embedded-cover" src={fileURL(selected.id, 'image')} alt={selected.label || selected.path} />
+            {isImagePreview(selected)
+              ? <ImagePreview file={selected} />
               : isInstructions(selected) ? <InlineInstructions file={selected} /> :
                 <FilePreview key={selected.id} projectId={String(id)} file={selected} />}
             <Group justify="flex-end">
-              {(isImage(selected) || isInstructions(selected)) && <Button variant="default" renderRoot={(props) => <Link {...props} to="/projects/$id/preview/$fileId"
+              {(isImagePreview(selected) || isInstructions(selected)) && <Button variant="default" renderRoot={(props) => <Link {...props} to="/projects/$id/preview/$fileId"
                 params={{ id: String(id), fileId: String(selected.id) }} />} leftSection={<IconMaximize size={16} />}>Full page</Button>}
               <Button variant="light" component="a" href={fileURL(selected.id, 'download')} leftSection={<IconDownload size={16} />}>Download original</Button>
             </Group>

@@ -1,4 +1,4 @@
-// Package preview decodes bounded, read-only geometry for the browser.
+// Package preview decodes bounded, read-only geometry and thumbnails for the browser.
 package preview
 
 import (
@@ -49,8 +49,19 @@ func ReadSimplifiedPlate(input io.ReaderAt, size int64, plate int) (Scene, error
 	return read(input, size, "3mf", max(0, plate), true)
 }
 
+func HasModelThumbnail(kind string) bool {
+	return kind == "3mf" || kind == "stl" || kind == "sc"
+}
+
 // ReadThumbnail prefers an embedded image before decoding geometry.
 func ReadThumbnail(input io.ReaderAt, size int64, kind string) ([]byte, string, error) {
+	if kind == "sc" {
+		data, err := readSolidCraftThumbnail(input, size)
+		if err != nil {
+			return nil, "", err
+		}
+		return data, "image/png", nil
+	}
 	scene, err := read(input, size, kind, embeddedThumbnail, false)
 	if err != nil {
 		return nil, "", err

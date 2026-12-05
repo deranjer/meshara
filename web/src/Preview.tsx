@@ -4,7 +4,7 @@ import { IconArrowLeft, IconDownload, IconMaximize, IconRuler2, IconSettings } f
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
-import { api, fileURL, isImage, isInstructions, type CatalogFile, type Plate, type Preview, type ProjectDetail } from './api'
+import { api, fileURL, isImagePreview, isInstructions, type CatalogFile, type Plate, type Preview, type ProjectDetail } from './api'
 import { useBuildPlates } from './BuildPlates'
 import { PrintSettingsPanel } from './PrintSettings'
 import type { MeasurementPoint, mountViewer } from './viewer-engine.mjs'
@@ -31,11 +31,22 @@ export function FullPagePreview({ projectId, fileId, initialPlate, revision }: {
       {detail.isPending && detail.fetchStatus !== 'idle' && <Loader aria-label="Loading file" />}
       {detail.isError && <Alert color="red">{detail.error.message}</Alert>}
       {(detail.isSuccess || detail.fetchStatus === 'idle' && detail.isPending) && !file && <Alert color="red">This file is unavailable in the project.</Alert>}
-      {file && (isImage(file) ? <img className="embedded-cover" src={fileURL(file.id, 'image', revision)} alt={file.label || file.path} /> :
+      {file && (isImagePreview(file) ? <ImagePreview file={file} revision={revision} /> :
         isInstructions(file) ? <InlineInstructions file={file} revision={revision} /> :
         <FilePreview projectId={projectId} file={file} initialPlate={initialPlate} revision={revision} fullPage />)}
     </Stack>
   )
+}
+
+export function ImagePreview({ file, revision }: { file: CatalogFile; revision?: string }) {
+  const [failed, setFailed] = useState<string>()
+  const source = fileURL(file.id, 'image', revision)
+  if (failed === source) {
+    return <Alert color="yellow" title="Preview unavailable">
+      {file.kind === 'sc' ? 'This SolidCraft file has no usable embedded thumbnail.' : 'This image could not be loaded.'}
+    </Alert>
+  }
+  return <img className="embedded-cover" src={source} alt={file.label || file.path} onError={() => setFailed(source)} />
 }
 
 export function InlineInstructions({ file, revision, collapsible = false }: { file: CatalogFile; revision?: string; collapsible?: boolean }) {

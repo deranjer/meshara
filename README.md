@@ -19,6 +19,8 @@ Set `MESHARA_SCAN_INTERVAL=6h` to enable scheduled scans after setting up the li
 
 ## Preview and organize
 
+SolidCraft (`.sc`) files with an embedded thumbnail show a static preview in the file list and can be selected as project covers.
+
 Open a 3MF, STL, OBJ, or GLB from a project's file list. The viewer supports orbit, pan, zoom, and reset. The 3MF parser supports core geometry, nested components, saved build transforms, and plate metadata and object/part filament assignments in the Bambu/Orca-style project layout. Dense plates can show the slicer's saved image and offer a simplified 3D view. Unsupported slicer layouts fall back to combined geometry or an embedded cover where available. Painted surfaces can differ from the slicer. STL dimensions are displayed in assumed millimeters, and OBJ uses the units in which it was authored. GLB previews show static geometry and base colors from self-contained files.
 
 Download an individual original or a project ZIP with its library-relative paths. The original download is served directly from disk. Edit file labels and move files to another catalog project within the same library or create a new project from a file. Search titles, tags, notes, and filenames. A query such as `13.2` also matches `13p2` in a filename. The catalog URL preserves filters and sorting. Projects can show text instructions inline and record print outcomes against specific file revisions.
